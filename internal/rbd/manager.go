@@ -75,7 +75,9 @@ func (mgr *rbdManager) GetVolumeByID(ctx context.Context, id string) (types.Volu
 
 	volume, err := GenVolFromVolID(ctx, id, creds, mgr.secrets)
 	if err != nil {
-		volume.Destroy(ctx)
+		if volume != nil {
+			volume.Destroy(ctx)
+		}
 
 		switch {
 		case errors.Is(err, rbderrors.ErrImageNotFound):
@@ -98,7 +100,9 @@ func (mgr *rbdManager) GetSnapshotByID(ctx context.Context, id string) (types.Sn
 
 	snapshot, err := genSnapFromSnapID(ctx, id, creds, mgr.secrets)
 	if err != nil {
-		snapshot.Destroy(ctx)
+		if snapshot != nil {
+			snapshot.Destroy(ctx)
+		}
 
 		switch {
 		case errors.Is(err, rbderrors.ErrImageNotFound):

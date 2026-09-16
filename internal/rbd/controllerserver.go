@@ -944,7 +944,9 @@ func checkContentSource(
 		}
 		rbdSnap, err := genSnapFromSnapID(ctx, snapshotID, cr, req.GetSecrets())
 		if err != nil {
-			rbdSnap.Destroy(ctx)
+			if rbdSnap != nil {
+				rbdSnap.Destroy(ctx)
+			}
 			log.ErrorLog(ctx, "failed to get backend snapshot for %s: %v", snapshotID, err)
 			if errors.Is(err, rbderrors.ErrInvalidVolID) {
 				return nil, nil, status.Error(codes.InvalidArgument, err.Error())
@@ -968,7 +970,9 @@ func checkContentSource(
 		}
 		rbdvol, err := GenVolFromVolID(ctx, volID, cr, req.GetSecrets())
 		if err != nil {
-			rbdvol.Destroy(ctx)
+			if rbdvol != nil {
+				rbdvol.Destroy(ctx)
+			}
 			log.ErrorLog(ctx, "failed to get backend image for %s: %v", volID, err)
 			if errors.Is(err, rbderrors.ErrInvalidVolID) {
 				return nil, nil, status.Error(codes.InvalidArgument, err.Error())
@@ -1596,7 +1600,9 @@ func (cs *ControllerServer) DeleteSnapshot(
 
 	rbdSnap, err := genSnapFromSnapID(ctx, snapshotID, cr, req.GetSecrets())
 	if err != nil {
-		rbdSnap.Destroy(ctx)
+		if rbdSnap != nil {
+			rbdSnap.Destroy(ctx)
+		}
 
 		if errors.Is(err, rbderrors.ErrInvalidVolID) {
 			// likely a static provisioned snapshot with a snapshot handle
@@ -1905,7 +1911,9 @@ func (cs *ControllerServer) ControllerUnpublishVolume(
 
 	rv, err := GenVolFromVolID(ctx, volumeId, credentials, secrets)
 	if err != nil {
-		rv.Destroy(ctx)
+		if rv != nil {
+			rv.Destroy(ctx)
+		}
 
 		if errors.Is(err, rbderrors.ErrInvalidVolID) {
 			return nil, status.Errorf(codes.InvalidArgument, "volume ID %s does not support unpublish: %v",

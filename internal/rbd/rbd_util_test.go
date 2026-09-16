@@ -565,3 +565,15 @@ func TestVolumeInfo(t *testing.T) {
 		assert.NoError(t, err)
 	})
 }
+
+// TestGenVolFromVolIDInvalidVolID verifies that GenVolFromVolID() returns a nil
+// rbdVolume when the volume ID can not be decoded. Callers must check the
+// returned pointer for nil before calling Destroy() on it, as Destroy() is
+// promoted from the embedded rbdImage and dereferences the outer pointer.
+func TestGenVolFromVolIDInvalidVolID(t *testing.T) {
+	t.Parallel()
+
+	vol, err := GenVolFromVolID(t.Context(), "not-a-csi-volume-id", nil, nil)
+	require.ErrorIs(t, err, rbderrors.ErrInvalidVolID)
+	require.Nil(t, vol)
+}
