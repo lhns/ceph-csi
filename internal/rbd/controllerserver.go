@@ -731,6 +731,27 @@ func (cs *ControllerServer) repairExistingVolume(ctx context.Context, req *csi.C
 // are more than the `minSnapshotOnImage` Add a task to flatten all the
 // temporary cloned images.
 func flattenTemporaryClonedImages(ctx context.Context, rbdVol *rbdVolume, cr *util.Credentials) error {
+	// Listing the children is expensive. They are only read in the two limit
+	// branches below, so skip the listing under both limits. Re-check this
+	// on every ceph-csi update.
+	image, err := rbdVol.openReadOnly()
+	if err != nil {
+		if errors.Is(err, rbderrors.ErrImageNotFound) {
+			return status.Error(codes.InvalidArgument, err.Error())
+		}
+
+		return util.StatusFromCephError(err, codes.Internal)
+	}
+	defer image.Close() //nolint:errcheck // not a critical failure
+
+	snapNames, err := image.GetSnapshotNames()
+	if err != nil {
+		return util.StatusFromCephError(err, codes.Internal)
+	}
+	if len(snapNames) <= int(min(minSnapshotsOnImageToStartFlatten, maxSnapshotsOnImage)) {
+		return nil
+	}
+
 	snapAndChildrenInfo, err := rbdVol.listSnapAndChildren()
 	if err != nil {
 		if errors.Is(err, rbderrors.ErrImageNotFound) {
